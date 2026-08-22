@@ -41,7 +41,7 @@
   .hint { color: #9aa3b2; font-size: 12px; margin-top: 6px; }
 </style>
 <script type="importmap">
-  { "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.all.min.mjs", "phonemizer": "/reader/phonemizer.esm.js" } }
+  { "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.all.min.mjs", "phonemizer": "../reader/phonemizer.esm.js" } }
 </script>
 </head>
 <body>
@@ -124,16 +124,18 @@
 </div>
 
 <script>
+const BASE = new URL("..", location.href).href.replace(/\/+$/, "");
+
 const ENGINES = [
-  { label: "tiny-tts 1.6M", file: "webtts-tinytts.js", module: "/engines/tinytts.js", cls: "TinyTtsEngine", opts: {}, meta: "6.4 MB @44.1 kHz · RTF 0.12–0.18", voice: "MALE" },
-  { label: "icefall ljspeech vits-low", file: "webtts-icefall.js", module: "/engines/vits.js", cls: "VitsEngine", opts: { mode: "icefall", dir: `${location.origin}/models/vits-icefall-en_US-ljspeech-low`, modelFile: "model.onnx", sampleRate: 22050 }, meta: "25.5 MB @22 kHz · RTF 0.28–0.48", voice: "default" },
-  { label: "piper amy low int8", file: "webtts-piper.js", module: "/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/models/vits-piper-en_US-amy-low-int8`, modelFile: "en_US-amy-low.onnx" }, meta: "17.8 MB @16 kHz · RTF 0.48–0.57", voice: "default" },
-  { label: "piper danny low int8", file: "webtts-piper.js", module: "/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/models/vits-piper-en_US-danny-low-int8`, modelFile: "en_US-danny-low.onnx" }, meta: "17.7 MB @16 kHz · RTF 0.61–0.74", voice: "default" },
-  { label: "piper kathleen low int8", file: "webtts-piper.js", module: "/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/models/vits-piper-en_US-kathleen-low-int8`, modelFile: "en_US-kathleen-low.onnx" }, meta: "17.7 MB @16 kHz · RTF 0.61–0.75", voice: "default" },
-  { label: "piper hfc_male medium int8", file: "webtts-piper.js", module: "/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/models/vits-piper-en_US-hfc_male-medium-int8`, modelFile: "en_US-hfc_male-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.77–0.98", voice: "default" },
-  { label: "piper hfc_female medium int8", file: "webtts-piper.js", module: "/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/models/vits-piper-en_US-hfc_female-medium-int8`, modelFile: "en_US-hfc_female-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.82–0.96", voice: "default" },
-  { label: "piper ryan medium int8", file: "webtts-piper.js", module: "/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/models/vits-piper-en_US-ryan-medium-int8`, modelFile: "en_US-ryan-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.85–1.02", voice: "default" },
-  { label: "piper kusal medium int8", file: "webtts-piper.js", module: "/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/models/vits-piper-en_US-kusal-medium-int8`, modelFile: "en_US-kusal-medium.onnx" }, meta: "17.8 MB @22 kHz · RTF 0.88–1.10", voice: "default" },
+  { label: "tiny-tts 1.6M", file: "webtts-tinytts.js", module: `${BASE}/engines/tinytts.js`, cls: "TinyTtsEngine", opts: { dir: `${BASE}/models/tinytts` }, meta: "6.4 MB @44.1 kHz · RTF 0.12–0.18", voice: "MALE" },
+  { label: "icefall ljspeech vits-low", file: "webtts-icefall.js", module: `${BASE}/engines/vits.js`, cls: "VitsEngine", opts: { mode: "icefall", dir: `${BASE}/models/vits-icefall-en_US-ljspeech-low`, modelFile: "model.onnx", sampleRate: 22050 }, meta: "25.5 MB @22 kHz · RTF 0.28–0.48", voice: "default" },
+  { label: "piper amy low int8", file: "webtts-piper.js", module: `${BASE}/engines/vits.js`, cls: "VitsEngine", opts: { mode: "piper", dir: `${BASE}/models/vits-piper-en_US-amy-low-int8`, modelFile: "en_US-amy-low.onnx" }, meta: "17.8 MB @16 kHz · RTF 0.48–0.57", voice: "default" },
+  { label: "piper danny low int8", file: "webtts-piper.js", module: `${BASE}/engines/vits.js`, cls: "VitsEngine", opts: { mode: "piper", dir: `${BASE}/models/vits-piper-en_US-danny-low-int8`, modelFile: "en_US-danny-low.onnx" }, meta: "17.7 MB @16 kHz · RTF 0.61–0.74", voice: "default" },
+  { label: "piper kathleen low int8", file: "webtts-piper.js", module: `${BASE}/engines/vits.js`, cls: "VitsEngine", opts: { mode: "piper", dir: `${BASE}/models/vits-piper-en_US-kathleen-low-int8`, modelFile: "en_US-kathleen-low.onnx" }, meta: "17.7 MB @16 kHz · RTF 0.61–0.75", voice: "default" },
+  { label: "piper hfc_male medium int8", file: "webtts-piper.js", module: `${BASE}/engines/vits.js`, cls: "VitsEngine", opts: { mode: "piper", dir: `${BASE}/models/vits-piper-en_US-hfc_male-medium-int8`, modelFile: "en_US-hfc_male-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.77–0.98", voice: "default" },
+  { label: "piper hfc_female medium int8", file: "webtts-piper.js", module: `${BASE}/engines/vits.js`, cls: "VitsEngine", opts: { mode: "piper", dir: `${BASE}/models/vits-piper-en_US-hfc_female-medium-int8`, modelFile: "en_US-hfc_female-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.82–0.96", voice: "default" },
+  { label: "piper ryan medium int8", file: "webtts-piper.js", module: `${BASE}/engines/vits.js`, cls: "VitsEngine", opts: { mode: "piper", dir: `${BASE}/models/vits-piper-en_US-ryan-medium-int8`, modelFile: "en_US-ryan-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.85–1.02", voice: "default" },
+  { label: "piper kusal medium int8", file: "webtts-piper.js", module: `${BASE}/engines/vits.js`, cls: "VitsEngine", opts: { mode: "piper", dir: `${BASE}/models/vits-piper-en_US-kusal-medium-int8`, modelFile: "en_US-kusal-medium.onnx" }, meta: "17.8 MB @22 kHz · RTF 0.88–1.10", voice: "default" },
 ];
 const PIPERS = ENGINES.filter((e) => e.file === "webtts-piper.js");
 
@@ -216,7 +218,7 @@ ENGINES.forEach((e, i) => {
 const $ = (id) => document.getElementById(id);
 const escAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const escHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-$("b-root").value = location.origin;
+$("b-root").value = BASE;
 
 function populateVoices() {
   const sel = $("b-voice");
@@ -272,13 +274,13 @@ function fileUrls(fam, root) {
     return { "data-model-url": `${d}/model.onnx`, "data-tokens-url": `${d}/tokens.txt`, "data-sample-rate": "22050" };
   }
   const eng = PIPERS[parseInt($("b-voice").value || "0", 10)];
-  const d = root + eng.opts.dir.replace(location.origin, "");
+  const d = root + eng.opts.dir.replace(BASE, "");
   return { "data-model-url": `${d}/${eng.opts.modelFile}`, "data-config-url": `${d}/${eng.opts.modelFile}.json` };
 }
 
 function collectAttrs() {
   const fam = $("b-family").value;
-  const root = $("b-root").value.trim() || location.origin;
+  const root = $("b-root").value.trim() || BASE;
   const src = `${root.replace(/\/+$/, "")}/reader/webtts-${fam === "tinytts" ? "tinytts" : fam}.min.js`;
   const attrs = [`src="${escAttr(src)}"`];
   for (const [k, v] of Object.entries(fileUrls(fam, root))) attrs.push(`${k}="${escAttr(v)}"`);
