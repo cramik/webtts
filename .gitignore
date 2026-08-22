@@ -1,0 +1,26 @@
+# --- scratch / re-downloadable model caches ---
+# Everything here is fetched by tools/*.py and can be rebuilt from scratch.
+# See README.md "Fetching models" and tools/README.md.
+.tmp_dl/
+bench/hf/_sherpa/
+bench/hf/onnx-community/
+bench/hf/model_dl.log
+bench/hf/model_dl.err
+assets/cache/
+
+# Legacy local copy of data
+legacy/
+
+# bench/hf/_tinytts/ (~16 MB) and assets/models|voices (small) ARE committed —
+# they're what makes the hosted GitHub Pages demo work without any setup.
+
+# --- python ---
+__pycache__/
+*.pyc
+
+# --- local tool config ---
+.claude/settings.local.json
+
+# --- OS / editor cruft ---
+.DS_Store
+Thumbs.db

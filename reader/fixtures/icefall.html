@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><title>icefall reader smoke</title></head><body>
+<header id="hdr">Header zone for anchored button test</header>
+
+<nav><p>Navigation text that must never be spoken aloud by the reader.</p></nav>
+<div class="cookie-banner">We use cookies and we will describe them at length.</div>
+<main>
+<h1>Welcome to the reader test</h1>
+<p>WebTTS reads pages entirely inside your browser. No audio ever leaves your device. This is the third and final sentence.</p>
+<p>In 2026 there were 3 cats, 42 dogs and 1,000 acres of land.</p>
+</main>
+
+<script src="/reader/webtts-icefall.js"
+  data-model-url="http://127.0.0.1:8943/bench/hf/_sherpa/vits-icefall-en_US-ljspeech-low/model.onnx"
+  data-tokens-url="http://127.0.0.1:8943/bench/hf/_sherpa/vits-icefall-en_US-ljspeech-low/tokens.txt"
+  data-phonemizer-url="/reader/phonemizer.esm.js"
+  data-sample-rate="22050"
+  data-anchor="#hdr" data-anchor-place="append"></script>
+</body></html>

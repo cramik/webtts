@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WebTTS — model testing page</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 14px/1.5 system-ui, sans-serif; background: #0f1115; color: #e6e6e6; margin: 0 auto; max-width: 1080px; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 26px 0 4px; } .sub { color: #9aa3b2; margin-bottom: 18px; }
+  textarea { width: 100%; min-height: 90px; background: #161a22; color: #eee; border: 1px solid #2a3040; border-radius: 8px; padding: 10px; font: inherit; box-sizing: border-box; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #232a38; vertical-align: middle; }
+  th { color: #9aa3b2; font-weight: 600; position: sticky; top: 0; background: #0f1115; }
+  tr:hover td { background: #141926; }
+  .meta { color: #9aa3b2; white-space: nowrap; }
+  .file { color: #7fb0ff; font-family: ui-monospace, Consolas, monospace; font-size: 12px; white-space: nowrap; }
+  button.play { width: 64px; border-radius: 16px; border: none; padding: 6px 0; cursor: pointer; background: #1a73e8; color: #fff; font-size: 13px; }
+  button.play.playing { background: #d33; }
+  button.snip { border-radius: 16px; border: 1px solid #2a3040; background: transparent; color: #9aa3b2; padding: 6px 10px; cursor: pointer; font-size: 12px; }
+  button.snip:hover { color: #fff; border-color: #4a5568; }
+  #status { margin-top: 10px; color: #ffd479; min-height: 20px; }
+  audio { width: 100%; margin-top: 8px; }
+
+  fieldset.cfg { border: 1px solid #232a38; border-radius: 10px; margin-top: 14px; padding: 10px 14px 14px; }
+  legend { color: #9aa3b2; padding: 0 6px; font-size: 12.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { display: inline-flex; align-items: center; border: 1px solid #2a3040; border-radius: 16px; padding: 5px 13px; cursor: pointer; color: #9aa3b2; font-size: 13px; user-select: none; }
+  .chip input { display: none; }
+  .chip.on { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+  .subctl { margin-top: 10px; display: none; align-items: center; gap: 8px; flex-wrap: wrap; color: #9aa3b2; }
+  .subctl.show { display: flex; }
+  input[type=text], input[type=number], select { background: #161a22; color: #eee; border: 1px solid #2a3040; border-radius: 6px; padding: 6px 8px; font: inherit; }
+  input[type=number] { width: 80px; }
+  input[type=range] { accent-color: #1a73e8; vertical-align: middle; }
+  pre { background: #161a22; border: 1px solid #2a3040; border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12.5px; }
+  .btnrow { display: flex; gap: 10px; margin-top: 12px; }
+  button.big { border-radius: 20px; border: none; padding: 9px 18px; cursor: pointer; font-size: 14px; background: #1a73e8; color: #fff; }
+  button.ghost { border-radius: 20px; border: 1px solid #2a3040; padding: 9px 18px; cursor: pointer; font-size: 14px; background: transparent; color: #9aa3b2; }
+  button.ghost:hover { color: #fff; border-color: #4a5568; }
+  .hint { color: #9aa3b2; font-size: 12px; margin-top: 6px; }
+</style>
+<script type="importmap">
+  { "imports": { "onnxruntime-web": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.all.min.mjs", "phonemizer": "/bench/vendor/phonemizer.js" } }
+</script>
+</head>
+<body>
+<h1>WebTTS model testing page</h1>
+<p class="sub">Type your own text, compare engines top-to-bottom (fastest &amp; smallest first), then use the guided builder below to generate your drop-in script tag — options are picked with buttons, not code. "Open live demo" instantly shows your configuration reading your text on a fresh page.</p>
+
+<textarea id="text">The quick brown fox jumps over the lazy dog. WebTTS runs entirely inside your browser, so no audio ever leaves this page. Try editing this text to hear any voice read anything you type.</textarea>
+
+<table>
+  <thead><tr><th>#</th><th>Engine</th><th>Size · rate · measured RTF</th><th>reader file (one per family)</th><th></th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+
+<div id="status"></div>
+<audio id="audio" controls></audio>
+
+<h2>Build your script tag</h2>
+<p class="sub" id="builder-sub">Answer the questions, copy the result — or open it live.</p>
+
+<fieldset class="cfg"><legend>1 · Engine</legend>
+  <select id="b-family">
+    <option value="tinytts">tiny-tts 1.6M — smallest &amp; fastest</option>
+    <option value="icefall">icefall ljspeech vits-low</option>
+    <option value="piper">piper voices — most natural</option>
+  </select>
+  <span class="subctl" id="voice-wrap">voice&nbsp;<select id="b-voice"></select></span>
+</fieldset>
+
+<fieldset class="cfg"><legend>2 · What should it read?</legend>
+  <div class="chips" id="read-chips">
+    <label class="chip"><input type="radio" name="read" value="all" checked>Read everything</label>
+    <label class="chip"><input type="radio" name="read" value="only">Read only…</label>
+    <label class="chip"><input type="radio" name="read" value="not">Read everything but…</label>
+  </div>
+  <div class="subctl" id="pr-only">these areas only <input type="text" id="b-include" placeholder="#article, .post, section.main" size="34"></div>
+  <div class="subctl" id="pr-not">skip these <input type="text" id="b-exclude" placeholder="nav, .cookie-banner, footer" size="34"></div>
+</fieldset>
+
+<fieldset class="cfg"><legend>3 · Where does the button go?</legend>
+  <div class="chips" id="place-chips">
+    <label class="chip"><input type="radio" name="place" value="corner" checked>A screen corner</label>
+    <label class="chip"><input type="radio" name="place" value="spot">Exact pixels</label>
+    <label class="chip"><input type="radio" name="place" value="anchor">Inside an element</label>
+    <label class="chip"><input type="radio" name="place" value="css">I'll style it myself</label>
+  </div>
+  <div class="subctl" id="pc-corner">
+    <div class="chips">
+      <label class="chip"><input type="radio" name="pos" value="top-left">top-left</label>
+      <label class="chip"><input type="radio" name="pos" value="top-right" checked>top-right</label>
+      <label class="chip"><input type="radio" name="pos" value="bottom-left">bottom-left</label>
+      <label class="chip"><input type="radio" name="pos" value="bottom-right">bottom-right</label>
+    </div>
+  </div>
+  <div class="subctl" id="pc-spot">x <input type="number" id="b-x" value="24"> y <input type="number" id="b-y" value="24"> px</div>
+  <div class="subctl" id="pc-anchor">element <input type="text" id="b-anchor" placeholder="#header" size="16"> &nbsp;position
+    <select id="b-anchor-place">
+      <option value="append">inside (append)</option>
+      <option value="prepend">inside (prepend)</option>
+      <option value="before">before it</option>
+      <option value="after">after it</option>
+    </select>
+  </div>
+  <div class="subctl" id="pc-css">No default styling at all — style <code>.webtts-btn</code> and <code>.webtts-bubble</code> in your own CSS.</div>
+</fieldset>
+
+<fieldset class="cfg"><legend>4 · Speed &amp; tooltip</legend>
+  speaking speed <input type="range" id="b-speed" min="0.5" max="2" step="0.05" value="1"> <span id="speed-val">1×</span>
+  &nbsp;&nbsp;tooltip <input type="text" id="b-label" placeholder="Read page" size="18">
+</fieldset>
+
+<fieldset class="cfg"><legend>5 · Files host</legend>
+  site root <input type="text" id="b-root" size="42">
+  <div class="hint">Auto-filled with this website's address. The generated URLs point at <code>/reader/*.js</code> plus that engine's model files under this root — change it if you upload the files somewhere else.</div>
+</fieldset>
+
+<pre id="snipcode"></pre>
+<div class="btnrow">
+  <button class="ghost" id="copy">Copy script tag</button>
+  <button class="big" id="demo-btn">Open live demo &#8599;</button>
+</div>
+
+<script>
+const ENGINES = [
+  { label: "tiny-tts 1.6M", file: "webtts-tinytts.js", module: "/bench/src/engines/tinytts.js", cls: "TinyTtsEngine", opts: {}, meta: "6.4 MB @44.1 kHz · RTF 0.12–0.18", voice: "MALE" },
+  { label: "icefall ljspeech vits-low", file: "webtts-icefall.js", module: "/bench/src/engines/vits.js", cls: "VitsEngine", opts: { mode: "icefall", dir: `${location.origin}/bench/hf/_sherpa/vits-icefall-en_US-ljspeech-low`, modelFile: "model.onnx", sampleRate: 22050 }, meta: "25.5 MB @22 kHz · RTF 0.28–0.48", voice: "default" },
+  { label: "piper amy low int8", file: "webtts-piper.js", module: "/bench/src/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/bench/hf/_sherpa/vits-piper-en_US-amy-low-int8`, modelFile: "en_US-amy-low.onnx" }, meta: "17.8 MB @16 kHz · RTF 0.48–0.57", voice: "default" },
+  { label: "piper danny low int8", file: "webtts-piper.js", module: "/bench/src/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/bench/hf/_sherpa/vits-piper-en_US-danny-low-int8`, modelFile: "en_US-danny-low.onnx" }, meta: "17.7 MB @16 kHz · RTF 0.61–0.74", voice: "default" },
+  { label: "piper kathleen low int8", file: "webtts-piper.js", module: "/bench/src/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/bench/hf/_sherpa/vits-piper-en_US-kathleen-low-int8`, modelFile: "en_US-kathleen-low.onnx" }, meta: "17.7 MB @16 kHz · RTF 0.61–0.75", voice: "default" },
+  { label: "piper hfc_male medium int8", file: "webtts-piper.js", module: "/bench/src/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/bench/hf/_sherpa/vits-piper-en_US-hfc_male-medium-int8`, modelFile: "en_US-hfc_male-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.77–0.98", voice: "default" },
+  { label: "piper hfc_female medium int8", file: "webtts-piper.js", module: "/bench/src/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/bench/hf/_sherpa/vits-piper-en_US-hfc_female-medium-int8`, modelFile: "en_US-hfc_female-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.82–0.96", voice: "default" },
+  { label: "piper ryan medium int8", file: "webtts-piper.js", module: "/bench/src/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/bench/hf/_sherpa/vits-piper-en_US-ryan-medium-int8`, modelFile: "en_US-ryan-medium.onnx" }, meta: "17.7 MB @22 kHz · RTF 0.85–1.02", voice: "default" },
+  { label: "piper kusal medium int8", file: "webtts-piper.js", module: "/bench/src/engines/vits.js", cls: "VitsEngine", opts: { mode: "piper", dir: `${location.origin}/bench/hf/_sherpa/vits-piper-en_US-kusal-medium-int8`, modelFile: "en_US-kusal-medium.onnx" }, meta: "17.8 MB @22 kHz · RTF 0.88–1.10", voice: "default" },
+];
+const PIPERS = ENGINES.filter((e) => e.file === "webtts-piper.js");
+
+// ---------- comparison playback ----------
+const loaded = {};
+let audioUrl = null;
+let currentBtn = null;
+const $status = document.getElementById("status");
+const audioEl = document.getElementById("audio");
+const status = (m) => ($status.textContent = m);
+
+async function getEngine(e) {
+  if (loaded[e.label]) return loaded[e.label];
+  const mod = await import(e.module);
+  const eng = new mod[e.cls](e.opts);
+  await eng.load((m) => status(`[${e.label}] ${m}`));
+  loaded[e.label] = eng;
+  return eng;
+}
+
+function encodeWav(samples, sampleRate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2);
+  const v = new DataView(buf);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); ws(8, "WAVE");
+  ws(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  ws(36, "data"); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Uint8Array(buf);
+}
+
+async function play(e, btn) {
+  if (currentBtn && currentBtn !== btn) { currentBtn.classList.remove("playing"); currentBtn.textContent = "Play"; }
+  if (btn.classList.contains("playing")) { audioEl.pause(); btn.classList.remove("playing"); btn.textContent = "Play"; currentBtn = null; return; }
+  currentBtn = btn;
+  btn.classList.add("playing"); btn.textContent = "Stop";
+  try {
+    const text = document.getElementById("text").value.trim();
+    if (!text) throw new Error("type some text first");
+    status(`[${e.label}] loading…`);
+    const eng = await getEngine(e);
+    status(`[${e.label}] synthesizing…`);
+    const res = await eng.synthesize(text, { voice: e.voice, speed: 1 });
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = URL.createObjectURL(new Blob([encodeWav(res.audio, res.sampleRate)], { type: "audio/wav" }));
+    audioEl.src = audioUrl;
+    await audioEl.play();
+    status(`[${e.label}] ${(res.audio.length / res.sampleRate).toFixed(1)}s audio${res.nanCount ? `, NaN×${res.nanCount}` : ""}`);
+    audioEl.onended = () => { btn.classList.remove("playing"); btn.textContent = "Play"; };
+  } catch (err) {
+    console.error(err);
+    status(`ERROR [${e.label}]: ${err.message}`);
+    btn.classList.remove("playing"); btn.textContent = "Play"; currentBtn = null;
+  }
+}
+
+const tbody = document.getElementById("rows");
+ENGINES.forEach((e, i) => {
+  const tr = document.createElement("tr");
+  tr.innerHTML =
+    `<td>${i + 1}</td>` +
+    `<td>${e.label}</td>` +
+    `<td class="meta">${e.meta}</td>` +
+    `<td class="file">${e.file}</td>`;
+  const playTd = document.createElement("td"), snipTd = document.createElement("td");
+  const pb = document.createElement("button"); pb.className = "play"; pb.textContent = "Play";
+  pb.onclick = () => play(e, pb);
+  const sb = document.createElement("button"); sb.className = "snip"; sb.textContent = "configure";
+  sb.onclick = () => configureFor(e);
+  playTd.appendChild(pb); snipTd.appendChild(sb);
+  tr.appendChild(playTd); tr.appendChild(snipTd);
+  tbody.appendChild(tr);
+});
+
+// ---------- guided builder ----------
+const $ = (id) => document.getElementById(id);
+const escAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const escHtml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+$("b-root").value = location.origin;
+
+function populateVoices() {
+  const sel = $("b-voice");
+  sel.innerHTML = "";
+  PIPERS.forEach((e, i) => sel.add(new Option(e.label.replace(/^piper /, ""), String(i))));
+}
+populateVoices();
+
+function bindChips(containerId, onChange) {
+  const box = $(containerId);
+  box.addEventListener("change", () => {
+    [...box.querySelectorAll(".chip")].forEach((c) => c.classList.toggle("on", c.querySelector("input").checked));
+    onChange(box.querySelector("input:checked").value);
+  });
+  [...box.querySelectorAll(".chip")].forEach((c) => c.classList.toggle("on", c.querySelector("input").checked));
+}
+
+function showOnly(ids, visibleId) {
+  ids.forEach((id) => $(id).classList.toggle("show", id === visibleId));
+}
+
+bindChips("read-chips", (v) => {
+  showOnly(["pr-only", "pr-not"], v === "only" ? "pr-only" : v === "not" ? "pr-not" : "");
+  rebuild();
+});
+bindChips("place-chips", (v) => {
+  showOnly(["pc-corner", "pc-spot", "pc-anchor", "pc-css"],
+    { corner: "pc-corner", spot: "pc-spot", anchor: "pc-anchor", css: "pc-css" }[v]);
+  rebuild();
+});
+showOnly(["pr-only", "pr-not"], "");
+showOnly(["pc-corner", "pc-spot", "pc-anchor", "pc-css"], "pc-corner");
+document.querySelectorAll("#pc-corner input[name=pos]").forEach((r) => r.addEventListener("change", () => {
+  [...document.querySelectorAll("#pc-corner .chip")].forEach((c) => c.classList.toggle("on", c.querySelector("input").checked));
+  rebuild();
+}));
+[...document.querySelectorAll('#pc-corner .chip')].forEach(c => c.classList.toggle('on', c.querySelector('input').checked));
+["b-include", "b-exclude", "b-x", "b-y", "b-anchor", "b-anchor-place", "b-label"].forEach((id) => $(id).addEventListener("input", rebuild));
+$("b-speed").addEventListener("input", () => { $("speed-val").textContent = parseFloat($("b-speed").value) + "\u00d7"; rebuild(); });
+$("b-root").addEventListener("input", rebuild);
+$("b-family").addEventListener("change", () => { $("voice-wrap").classList.toggle("show", $("b-family").value === "piper"); rebuild(); });
+$("b-voice").addEventListener("change", rebuild);
+
+function fileUrls(fam, root) {
+  root = root.replace(/\/+$/, "");
+  if (fam === "tinytts") return {
+    "data-model-url": `${root}/bench/hf/_tinytts/tinytts.onnx`,
+    "data-cmu-url": `${root}/bench/hf/_tinytts/cmudict.json`,
+    "data-g2p-url": `${root}/bench/hf/_tinytts/g2p_model.json`,
+  };
+  if (fam === "icefall") {
+    const d = `${root}/bench/hf/_sherpa/vits-icefall-en_US-ljspeech-low`;
+    return { "data-model-url": `${d}/model.onnx`, "data-tokens-url": `${d}/tokens.txt`, "data-sample-rate": "22050" };
+  }
+  const eng = PIPERS[parseInt($("b-voice").value || "0", 10)];
+  const d = root + eng.opts.dir.replace(location.origin, "");
+  return { "data-model-url": `${d}/${eng.opts.modelFile}`, "data-config-url": `${d}/${eng.opts.modelFile}.json` };
+}
+
+function collectAttrs() {
+  const fam = $("b-family").value;
+  const root = $("b-root").value.trim() || location.origin;
+  const src = `${root.replace(/\/+$/, "")}/reader/webtts-${fam === "tinytts" ? "tinytts" : fam}.js`;
+  const attrs = [`src="${escAttr(src)}"`];
+  for (const [k, v] of Object.entries(fileUrls(fam, root))) attrs.push(`${k}="${escAttr(v)}"`);
+  const label = $("b-label").value.trim();
+  if (label) attrs.push(`data-label="${escAttr(label)}"`);
+  const speed = parseFloat($("b-speed").value);
+  if (speed !== 1) attrs.push(`data-speed="${speed}"`);
+  const read = document.querySelector("input[name=read]:checked").value;
+  if (read === "only") {
+    attrs.push('data-read="only"');
+    const inc = $("b-include").value.trim();
+    if (inc) attrs.push(`data-include="${escAttr(inc)}"`);
+  } else if (read === "not") {
+    attrs.push('data-read="not"');
+    const exc = $("b-exclude").value.trim();
+    if (exc) attrs.push(`data-exclude="${escAttr(exc)}"`);
+  }
+  const place = document.querySelector("input[name=place]:checked").value;
+  if (place === "corner") {
+    attrs.push(`data-position="${document.querySelector("input[name=pos]:checked").value}"`);
+  } else if (place === "spot") {
+    attrs.push(`data-x="${parseInt($("b-x").value || "0", 10)}"`);
+    attrs.push(`data-y="${parseInt($("b-y").value || "0", 10)}"`);
+  } else if (place === "anchor") {
+    const anch = $("b-anchor").value.trim();
+    if (anch) attrs.push(`data-anchor="${escAttr(anch)}"`);
+    attrs.push(`data-anchor-place="${$("b-anchor-place").value}"`);
+  } else if (place === "css") {
+    attrs.push('data-style="none"');
+  }
+  return { src, attrs };
+}
+
+function buildSnippet() {
+  const { attrs } = collectAttrs();
+  return `<script\n        ${attrs.join("\n        ")}><\/script>`;
+}
+
+function rebuild() { $("snipcode").textContent = buildSnippet(); }
+rebuild();
+
+function configureFor(engine) {
+  const fam = { "webtts-tinytts.js": "tinytts", "webtts-icefall.js": "icefall", "webtts-piper.js": "piper" }[engine.file];
+  $("b-family").value = fam;
+  $("voice-wrap").classList.toggle("show", fam === "piper");
+  if (fam === "piper") {
+    const idx = PIPERS.indexOf(engine);
+    $("b-voice").value = String(idx >= 0 ? idx : 0);
+  }
+  rebuild();
+  $("builder-sub").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+$("copy").onclick = async () => {
+  await navigator.clipboard.writeText(buildSnippet());
+  $("copy").textContent = "Copied!";
+  setTimeout(() => ($("copy").textContent = "Copy script tag"), 1200);
+};
+
+$("demo-btn").onclick = () => {
+  const w = window.open("about:blank", "_blank");
+  if (!w) { status("popup blocked — allow popups to use the live demo"); return; }
+  const paras = document.getElementById("text").value.trim().split(/\n+/).filter(Boolean)
+    .map((p) => `<p>${escHtml(p)}</p>`).join("\n");
+  const rawSnippet = buildSnippet();
+  w.document.write(`<!doctype html><html><head><title>WebTTS live demo</title>
+<style>body{font:18px/1.7 Georgia,serif;max-width:720px;margin:48px auto;padding:0 20px;color:#222}
+h1{font-size:22px;color:#555}footer{margin-top:40px;font:13px/1.5 system-ui,sans-serif;color:#999}</style></head>
+<body><h1>Your text, read by your configuration</h1>
+<main>
+${paras}
+</main>
+<footer>This blank page was generated by the WebTTS testing tool — click the round button to listen.</footer>
+${rawSnippet}</body></html>`);
+  w.document.close();
+};
+</script>
+</body>
+</html>

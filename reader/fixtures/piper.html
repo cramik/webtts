@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><title>piper reader smoke</title></head><body>
+
+<nav><p>Navigation text that must never be spoken aloud by the reader.</p></nav>
+<div class="cookie-banner">We use cookies and we will describe them at length.</div>
+<h1>Welcome to the reader test</h1>
+<p>WebTTS reads pages entirely inside your browser. No audio ever leaves your device. This is the third and final sentence.</p>
+<div id="zone"><p>Only this single sentence should ever be read aloud today.</p></div>
+<p>Decoy paragraph that must be ignored because only-mode is active here.</p>
+
+<script src="/reader/webtts-piper.js"
+  data-model-url="http://127.0.0.1:8943/bench/hf/_sherpa/vits-piper-en_US-amy-low-int8/en_US-amy-low.onnx"
+  data-phonemizer-url="/reader/phonemizer.esm.js"
+  data-read="only" data-include="#zone"></script>
+</body></html>
