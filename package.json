@@ -1,0 +1,12 @@
+{
+  "name": "webtts",
+  "private": true,
+  "version": "1.0.0",
+  "description": "In-browser text-to-speech drop-in widget",
+  "scripts": {
+    "build": "node scripts/minify.mjs"
+  },
+  "devDependencies": {
+    "terser": "^5.50.0"
+  }
+}

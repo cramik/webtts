@@ -86,7 +86,7 @@ Read-scope summary:
 
 | `data-read` | Behavior |
 |---|---|
-| *(omitted)* | reads everything in `<main>` / `[role=main]` / `<article>` / `<body>`, whichever is found first |
+| *(nothing)* | reads everything in `<main>` / `[role=main]` / `<article>` / `<body>`, whichever is found first |
 | `only` | reads only the elements matched by `data-include-selector` |
 | `not` | reads everything except the elements matched by `data-exclude` |
 
@@ -109,9 +109,16 @@ skipped regardless of scope.
 
 Nothing is sent to a server — synthesis is 100% client-side. For full WASM
 thread performance the page should be served with `Cross-Origin-Opener-Policy:
-same-origin` and `Cross-Origin-Embedder-Policy: require-corp` (see
-`tools/bench/serve.py` for a minimal example); without them, ONNX Runtime
+same-origin` and `Cross-Origin-Embedder-Policy: require-corp`); without them, ONNX Runtime
 Web falls back to a single thread and is noticeably slower.
+
+## Minified builds
+
+`npm run build` (needs `npm install` once) runs each file through terser and
+writes `webtts-*.min.js` next to the source, keeping the usage docblock
+intact. The `.min.js` files are what the `testing/index.html` builder
+generates script tags for by default — re-run `npm run build` after editing
+any `webtts-*.js` source so the committed `.min.js` stays in sync.
 
 ## Fixtures
 

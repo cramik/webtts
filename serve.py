@@ -25,7 +25,7 @@ def start_server(directory: str, port: int):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Serve the repo with COOP/COEP headers for SharedArrayBuffer.")
-    ap.add_argument("--root", default=str(Path(__file__)))
+    ap.add_argument("--root", default=str(Path(__file__).resolve().parent))
     ap.add_argument("--port", type=int, default=8931)
     args = ap.parse_args()
     httpd = start_server(args.root, args.port)
